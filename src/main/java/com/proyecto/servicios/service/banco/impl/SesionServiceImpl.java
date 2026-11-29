@@ -74,7 +74,7 @@ public class SesionServiceImpl implements SesionService {
         if (jti == null || jti.isBlank()) {
             return false;
         }
-        log.info("Cerrando sesión para JTI: {}", jti);
+        log.info("Invalidando sesión activa solicitada.");
         int actualizados = sesionActivaRepository.invalidarSesionPorJti(jti);
         return actualizados > 0;
     }

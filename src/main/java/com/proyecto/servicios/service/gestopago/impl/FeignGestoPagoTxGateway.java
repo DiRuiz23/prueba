@@ -136,11 +136,11 @@ public class FeignGestoPagoTxGateway implements GestoPagoTxGateway {
         try {
             responseXml = parsearXml(responseXmlStr);
         } catch (Exception e) {
-            log.error("Respuesta XML malformada o vacía recibida de GestoPago. txId={}, raw={}",
-                    transaccionId, responseXmlStr);
+            log.error("Respuesta XML malformada o vacía recibida de GestoPago. txId={}",
+                    transaccionId);
 
             registrarBitacora(transaccionId, upc, tipoOperacion, requestEnmascarado,
-                    "XML_PARSE_ERROR: " + responseXmlStr, httpStatus, "PARSE_ERR", duracionMs);
+                    "XML_PARSE_ERROR: " + enmascararXmlParaBitacora(responseXmlStr), httpStatus, "PARSE_ERR", duracionMs);
 
             throw new ResultadoInciertoException(
                     "El proveedor retornó una respuesta ilegible o malformada. La transacción queda en conciliación.",

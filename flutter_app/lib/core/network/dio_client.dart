@@ -1,6 +1,5 @@
 import 'dart:convert';
 import 'package:dio/dio.dart';
-import 'package:flutter/foundation.dart';
 import '../config/env_config.dart';
 import '../error/exceptions.dart';
 import 'auth_interceptor.dart';
@@ -59,10 +58,6 @@ class DioClient {
 
     if (e.type == DioExceptionType.connectionError) {
       return const NetworkConnectionException();
-    }
-
-    if (e.type == DioExceptionType.unknown) {
-      debugPrint('DioException unknown (${e.requestOptions.path}): ${e.error ?? e.message}');
     }
 
     final status = e.response?.statusCode;

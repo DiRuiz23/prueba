@@ -62,7 +62,7 @@ public class ClienteServiceImpl implements ClienteService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public ClienteResponse registrarCliente(RegistroClienteRequest request) {
-        log.info("Iniciando onboarding para CURP: {}", request.getCurp());
+        log.info("Iniciando proceso de registro de nuevo cliente.");
 
         // 1. Validaciones de negocio
         validarMayoriaEdad(request.getFechaNacimiento());

@@ -101,7 +101,7 @@ Todas las respuestas envuelven el resultado en `GenericResponse<T>`:
 |---|---|---|---|---|---|
 | **Login (Paso 1)** | `POST /auth/login` | Pública | `{ "correo": "user@banco.com", "password": "...", "dispositivo": "WEB\|MOVIL", "forzarCierreSesionAnterior": false }` | `{ "correo": "...", "requiere2fa": true, "sesionActivaDetectada": false, "dispositivoSesionActiva": null, "tiempoExpiracionOtpSegundos": 300, "mensaje": "..." }` | `200` OK, `400` Validación DTO, `401` Credenciales inválidas, `403` Usuario inactivo, `404` Usuario no encontrado |
 | **Verificar 2FA (Paso 2)** | `POST /auth/verificar-2fa` | Pública (requiere OTP vigente) | `{ "correo": "user@banco.com", "codigo": "123456", "dispositivo": "WEB\|MOVIL" }` | `{ "token": "eyJ...", "tipo": "Bearer", "correo": "...", "requiere2fa": false, "mensaje": "Acceso autorizado con éxito." }` | `200` OK, `400` Formato código, `403` Código OTP incorrecto, `422` OTP expirado/inexistente, `423` OTP bloqueado (3 fallos) |
-| **Forzar cierre previo** | `POST /auth/forzar-cierre-sesion` | Pública | `{ "correo": "user@banco.com" }` | `true` / `false` | `200` OK |
+| **Forzar cierre previo** | `POST /auth/forzar-cierre-sesion` | Header `Authorization: Bearer <jwt>` | Sin cuerpo (usa el usuario autenticado) | `true` / `false` | `200` OK, `401` No autenticado |
 | **Cerrar sesión segura** | `POST /auth/logout` | Header `Authorization: Bearer <jwt>` | Sin cuerpo | `true` / `false` | `200` OK |
 
 ### 3.2. Catálogo de Productos GestoPago (`GestoPagoProductosController`)
@@ -147,7 +147,7 @@ El backend separa configuración sensible mediante variables de entorno en `appl
 .\gradlew.bat test jacocoTestReport
 
 # Subir análisis estático y cobertura a SonarQube local (asegurar servidor en localhost:9000 encendido)
-.\gradlew.bat sonar "-Dsonar.token=squ_5ba7310bddee302e8b08a17d7dd26b0d51eb82bc"
+.\gradlew.bat sonar "-Dsonar.token=<TU_TOKEN_SONAR>"
 ```
 Resultados verificados en la última ejecución (`jacocoTestReport.xml`):
 - **171 pruebas ejecutadas**, **0 fallidas**, **0 errores**.
@@ -173,7 +173,7 @@ flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8000/api/v1
 
 ## 5. Guía de Demostración — Escenario Práctico de Evaluación
 
-1. **Acceso móvil + 2FA**: Abrir `flutter_app`, iniciar sesión con usuario/contraseña válidos. Observar solicitud de código OTP de 6 dígitos en servidor (enviado por correo o visible en log de consola Spring Boot para validación en desarrollo). Completar verificación 2FA y acceder al catálogo.
+1. **Acceso móvil + 2FA**: Abrir `flutter_app`, iniciar sesión con usuario/contraseña válidos. Vincular o ingresar el código TOTP de 6 dígitos generado en **Google Authenticator**. Completar verificación 2FA y acceder al catálogo.
 2. **Catálogo y compra real**: Filtrar o buscar un producto en Flutter, consultar detalle, ingresar cuenta/referencia/monto/PIN y confirmar pago. Validar comprobante real emitido por GestoPago y verificar aparición cronológica en **Historial**.
 3. **Exclusividad de sesión (Móvil → Web)**: Manteniendo la sesión activa en Flutter, abrir `web-app` (`http://localhost:4200`) e intentar iniciar sesión con el mismo usuario. Confirmar detección de sesión previa en `MOVIL`, aceptar finalizar la sesión anterior y completar el nuevo 2FA en Web.
 4. **Revocación real en servidor**: Volver a Flutter e intentar recargar el historial o el perfil; comprobar que el backend rechaza el token anterior (`jti` invalidado en `sesiones_activas`) y Flutter redirige automáticamente a Login.

@@ -75,11 +75,11 @@ public class OtpServiceImpl implements OtpService {
 
         otpTokenRepository.save(otpToken);
 
-        // 4. Envío de correo o log seguro
+        // 4. Envío de correo de verificación
         enviarCorreoSeguro(usuario.getCorreo(), codigoStr, prop);
 
-        log.info("Código OTP 2FA generado exitosamente para {} (propósito: {}, expira en {} segundos). Código para evaluación: [{}]",
-                usuario.getCorreo(), prop, EXPIRACION_SEGUNDOS, codigoStr);
+        log.info("Código OTP 2FA generado exitosamente para {} (propósito: {}, expira en {} segundos).",
+                usuario.getCorreo(), prop, EXPIRACION_SEGUNDOS);
 
         return EXPIRACION_SEGUNDOS;
     }

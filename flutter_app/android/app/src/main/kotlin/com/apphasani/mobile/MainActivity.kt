@@ -1,4 +1,4 @@
-package com.example.apphasani_mobile
+package com.apphasani.mobile
 
 import io.flutter.embedding.android.FlutterActivity
 

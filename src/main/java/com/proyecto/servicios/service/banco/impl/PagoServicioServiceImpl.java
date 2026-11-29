@@ -67,8 +67,8 @@ public class PagoServicioServiceImpl implements PagoServicioService {
 
     @Override
     public PagoServicioResponse realizarPagoServicio(PagoServicioRequest request, String correoAutenticado, String idempotencyKey) {
-        log.info("Iniciando solicitud de pago de servicio. cuenta={}, producto={}, servicio={}",
-                request.getNumeroCuenta(), request.getIdProducto(), request.getIdServicio());
+        log.info("Iniciando solicitud de pago de servicio. producto={}, servicio={}",
+                request.getIdProducto(), request.getIdServicio());
 
         // 1. Validar identidad, titularidad de cuenta y PIN transaccional (con control de bloqueo)
         Cuenta cuenta = autorizacionOperacionService.obtenerCuentaAutorizada(request.getNumeroCuenta(), correoAutenticado);
@@ -227,8 +227,8 @@ public class PagoServicioServiceImpl implements PagoServicioService {
             String codigo = txXml != null ? txXml.getCodigo() : "ERR";
             String motivo = sanitizarMotivoProveedor(codigo, textoCrudo);
 
-            log.warn("Rechazo definitivo del proveedor (código {}). Reembolsando saldo. txId={}, detalleProveedor={}",
-                    codigo, tx.getId(), textoCrudo);
+            log.warn("Rechazo definitivo del proveedor (código {}). Reembolsando saldo. txId={}",
+                    codigo, tx.getId());
             cuentaDebitoService.registrarFalloYReembolsar(tx, txXml, motivo);
 
             notificarResultado(

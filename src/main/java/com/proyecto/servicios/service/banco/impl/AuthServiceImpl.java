@@ -175,7 +175,7 @@ public class AuthServiceImpl implements AuthService {
         }
         String token = tokenBearer.startsWith("Bearer ") ? tokenBearer.substring(7) : tokenBearer;
         String jti = jwtService.extraerJti(token);
-        log.info("Cerrando sesión para token con JTI: {}", jti);
+        log.info("Cerrando sesión activa de usuario.");
         return sesionService.cerrarSesion(jti);
     }
 

@@ -59,7 +59,7 @@ public class VerificacionCorreoService {
         codigosActivos.put(norm, new CodigoVerificacion(calcularSha256(codigoPlano), expiracion, 0, false));
         enviarCorreo(norm, codigoPlano);
 
-        log.info("Código de verificación pre-registro generado para {} (código: [{}])", norm, codigoPlano);
+        log.info("Código de verificación pre-registro generado para {}", norm);
         return EXPIRACION_SEGUNDOS;
     }
 

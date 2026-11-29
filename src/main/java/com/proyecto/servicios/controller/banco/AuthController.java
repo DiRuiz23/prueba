@@ -11,6 +11,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
@@ -44,10 +45,11 @@ public class AuthController {
     }
 
     @PostMapping("/forzar-cierre-sesion")
-    @Operation(summary = "Finalizar sesiones previas de un usuario para permitir nuevo acceso")
+    @Operation(summary = "Finalizar sesiones previas del usuario autenticado")
     public ResponseEntity<GenericResponse<Boolean>> forzarCierreSesion(
-            @RequestBody Map<String, String> payload) {
-        String correo = payload.get("correo");
+            Authentication authentication,
+            @RequestBody(required = false) Map<String, String> payload) {
+        String correo = authentication != null ? authentication.getName() : "";
         boolean cerrado = authService.forzarCierreSesion(correo);
         return ResponseEntity.ok(GenericResponse.exito("Sesiones anteriores finalizadas", cerrado));
     }

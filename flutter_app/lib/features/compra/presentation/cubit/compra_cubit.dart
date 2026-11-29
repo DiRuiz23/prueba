@@ -1,5 +1,3 @@
-import 'dart:developer' as dev;
-import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:uuid/uuid.dart';
 import '../../../../core/error/exceptions.dart';
@@ -84,19 +82,13 @@ class CompraCubit extends Cubit<CompraState> {
         cargandoCuentas: false,
         errorCuentas: e.message,
       ));
-    } catch (e, st) {
-      dev.log('Error cargando cuentas: $e', name: 'CompraCubit', stackTrace: st);
-      debugPrint('Error cargando cuentas: $e\n$st');
-      final detalleRaw = e.toString().replaceAll('\n', ' ').trim();
-      final detalle = detalleRaw.length > 140
-          ? '${detalleRaw.substring(0, 140)}...'
-          : detalleRaw;
+    } catch (_) {
       emit(CompraInitial(
         idempotencyKey: state.idempotencyKey,
         cuentas: state.cuentas,
         cuentaActiva: state.cuentaActiva,
         cargandoCuentas: false,
-        errorCuentas: 'No se pudo consultar tu cuenta y saldo: $detalle',
+        errorCuentas: 'No se pudo consultar tu cuenta y saldo. Intenta nuevamente.',
       ));
     }
   }

@@ -1,31 +1,33 @@
 package com.proyecto.servicios.config;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import org.springframework.web.filter.CorsFilter;
 
+import java.util.Arrays;
 import java.util.List;
 
 /**
  * Configuración global de CORS para la aplicación.
- *
- * Permite que Swagger UI (y otros clientes web) puedan realizar
- * peticiones al API desde el navegador sin ser bloqueadas.
- *
- * En producción se debe restringir {@code allowedOriginPatterns} a los
- * dominios específicos autorizados.
  */
 @Configuration
 public class CorsConfig {
+
+    @Value("${banco.cors.allowed-origins:*}")
+    private String allowedOrigins;
 
     @Bean
     public CorsFilter corsFilter() {
         CorsConfiguration config = new CorsConfiguration();
 
-        // Orígenes permitidos — en producción reemplazar por dominios específicos
-        config.setAllowedOriginPatterns(List.of("*"));
+        List<String> origenes = Arrays.stream(allowedOrigins.split(","))
+                .map(String::trim)
+                .filter(s -> !s.isEmpty())
+                .toList();
+        config.setAllowedOriginPatterns(origenes.isEmpty() ? List.of("*") : origenes);
 
         // Métodos HTTP permitidos
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"));

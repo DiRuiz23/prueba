@@ -1,6 +1,5 @@
 import 'dart:convert';
 import 'package:dio/dio.dart';
-import 'package:flutter/foundation.dart';
 import '../../../../core/error/exceptions.dart';
 import '../../../../core/network/dio_client.dart';
 import '../models/compra_models.dart';
@@ -105,9 +104,7 @@ class CompraRemoteDataSourceImpl implements CompraRemoteDataSource {
         if (cuenta.numeroCuenta.isNotEmpty) {
           result.add(cuenta);
         }
-      } catch (e, st) {
-        debugPrint('Error parseando CuentaModel ($item): $e\n$st');
-      }
+      } catch (_) {}
     }
     return result;
   }
@@ -131,12 +128,9 @@ class CompraRemoteDataSourceImpl implements CompraRemoteDataSource {
       }
     } on UnauthorizedException {
       rethrow;
-    } on Exception catch (e, st) {
+    } on Exception catch (e) {
       ultimoError = e;
-      debugPrint('Fallback desde /cuentas/mias: $e\n$st');
-    } catch (e, st) {
-      debugPrint('Error inesperado en /cuentas/mias: $e\n$st');
-    }
+    } catch (_) {}
 
     final correoNorm = correo.trim().toLowerCase();
     if (correoNorm.isEmpty) {
@@ -170,12 +164,10 @@ class CompraRemoteDataSourceImpl implements CompraRemoteDataSource {
       }
     } on UnauthorizedException {
       rethrow;
-    } on Exception catch (e, st) {
+    } on Exception catch (e) {
       ultimoError ??= e;
-      debugPrint('Error en /clientes/consultar: $e\n$st');
       throw ultimoError;
-    } catch (e, st) {
-      debugPrint('Error inesperado en /clientes/consultar: $e\n$st');
+    } catch (_) {
       if (ultimoError != null) throw ultimoError;
       return const [];
     }
@@ -196,12 +188,9 @@ class CompraRemoteDataSourceImpl implements CompraRemoteDataSource {
         if (lista.isNotEmpty) return lista;
       } on UnauthorizedException {
         rethrow;
-      } on Exception catch (e, st) {
+      } on Exception catch (e) {
         ultimoError ??= e;
-        debugPrint('Fallback desde /cuentas/consultar: $e\n$st');
-      } catch (e, st) {
-        debugPrint('Error inesperado en /cuentas/consultar: $e\n$st');
-      }
+      } catch (_) {}
     }
 
     final rawNumeros = clienteExacto?['numeroCuentas'];
@@ -225,12 +214,9 @@ class CompraRemoteDataSourceImpl implements CompraRemoteDataSource {
           }
         } on UnauthorizedException {
           rethrow;
-        } on Exception catch (e, st) {
+        } on Exception catch (e) {
           ultimoError ??= e;
-          debugPrint('Error en /cuentas/detalle ($numCta): $e\n$st');
-        } catch (e, st) {
-          debugPrint('Error inesperado en /cuentas/detalle ($numCta): $e\n$st');
-        }
+        } catch (_) {}
       }
       if (cuentasDetalle.isNotEmpty) return cuentasDetalle;
     }
