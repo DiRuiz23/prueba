@@ -28,6 +28,8 @@ class NotificacionTransaccionServiceTest {
     private ObjectProvider<JavaMailSender> mailSenderProvider;
     @Mock
     private JavaMailSender mailSender;
+    @Mock
+    private BrevoMailService brevoMailService;
 
     private NotificacionTransaccionService crearServicio() {
         NotificacionTransaccionService service = new NotificacionTransaccionService(mailSenderProvider);
@@ -116,5 +118,30 @@ class NotificacionTransaccionServiceTest {
                 "Fondos insuficientes",
                 OffsetDateTime.now()
         )));
+    }
+
+    @Test
+    @DisplayName("Usa Brevo por HTTPS cuando está habilitado aunque JavaMailSender no esté disponible")
+    void enviarCorreoSync_cuandoBrevoHabilitado_enviaViaBrevoSinSmtp() {
+        when(brevoMailService.estaHabilitado()).thenReturn(true);
+        NotificacionTransaccionService service = new NotificacionTransaccionService(mailSenderProvider, brevoMailService);
+
+        service.enviarCorreoSync(new NotificacionTransaccionData(
+                "cliente@correo.com",
+                true,
+                "Telcel 100",
+                "1234567890",
+                "0120000008278",
+                "5512345678",
+                new BigDecimal("100.00"),
+                new BigDecimal("900.00"),
+                "AUTH-777",
+                "GP-888",
+                "Operación realizada con éxito",
+                OffsetDateTime.now()
+        ));
+
+        verify(brevoMailService).enviarHtml(eq("cliente@correo.com"), contains("1234567890"), contains("Telcel 100"));
+        verifyNoInteractions(mailSenderProvider);
     }
 }

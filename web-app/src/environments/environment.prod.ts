@@ -1,5 +1,5 @@
 export const environment = {
   production: true,
-  apiUrl: '/api/v1'
+  apiUrl: 'https://banco-onboarding-api.onrender.com/api/v1'
 };
 

@@ -38,6 +38,9 @@ class VerificacionCorreoServiceTest {
     @Mock
     private JavaMailSender mailSender;
 
+    @Mock
+    private BrevoMailService brevoMailService;
+
     @InjectMocks
     private VerificacionCorreoService service;
 
@@ -92,5 +95,19 @@ class VerificacionCorreoServiceTest {
         assertEquals(300, service.enviarCodigoVerificacion("usuario@outlook.com"));
         assertEquals(300, service.enviarCodigoVerificacion("alumno@alumnos.utez.edu.mx"));
         assertEquals(300, service.enviarCodigoVerificacion("cliente+test@yahoo.com"));
+    }
+
+    @Test
+    @DisplayName("enviarCodigoVerificacion: usa Brevo por HTTPS cuando está habilitado sin invocar SMTP")
+    void enviarCodigo_cuandoBrevoHabilitado_enviaViaBrevo() {
+        when(clienteRepository.existsByCorreo("brevo@outlook.com")).thenReturn(false);
+        when(usuarioRepository.existsByCorreo("brevo@outlook.com")).thenReturn(false);
+        when(brevoMailService.estaHabilitado()).thenReturn(true);
+
+        int segs = service.enviarCodigoVerificacion("brevo@outlook.com");
+
+        assertEquals(300, segs);
+        verify(brevoMailService).enviarHtml(eq("brevo@outlook.com"), contains("Confirma tu correo"), contains("Confirma tu correo"));
+        verifyNoInteractions(mailSenderProvider);
     }
 }

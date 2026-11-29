@@ -40,6 +40,7 @@ public class VerificacionCorreoService {
     private final ClienteRepository clienteRepository;
     private final UsuarioRepository usuarioRepository;
     private final ObjectProvider<JavaMailSender> mailSenderProvider;
+    private final BrevoMailService brevoMailService;
     private final Map<String, CodigoVerificacion> codigosActivos = new ConcurrentHashMap<>();
 
     @Value("${spring.mail.username:}")
@@ -91,6 +92,26 @@ public class VerificacionCorreoService {
     }
 
     private void enviarCorreo(String destinatario, String codigo) {
+        String html = EmailPlantillaHelper.construirHtmlCodigo(
+                "Confirma tu correo electrónico",
+                "Ingresa este código en tu formulario de registro para verificar que tu correo es válido.",
+                codigo,
+                EXPIRACION_SEGUNDOS / 60
+        );
+        String asunto = "Confirma tu correo — AppHasani";
+
+        if (brevoMailService != null && brevoMailService.estaHabilitado()) {
+            try {
+                brevoMailService.enviarHtml(destinatario, asunto, html);
+                return;
+            } catch (Exception e) {
+                codigosActivos.remove(destinatario);
+                log.warn("No se pudo enviar código de verificación vía Brevo a {}: {}", destinatario, e.getMessage());
+                throw new ReglaNegocioException(
+                        "No fue posible enviar el código al correo indicado. Verifica que el correo exista y esté bien escrito.");
+            }
+        }
+
         JavaMailSender mailSender = mailSenderProvider != null ? mailSenderProvider.getIfAvailable() : null;
         if (mailSender == null) {
             log.info("JavaMailSender no disponible en el entorno. Se omite envío SMTP real para verificación de {}", destinatario);
@@ -104,13 +125,8 @@ public class VerificacionCorreoService {
                 helper.setReplyTo(mailFrom);
             }
             helper.setTo(destinatario);
-            helper.setSubject("Confirma tu correo — AppHasani");
-            helper.setText(EmailPlantillaHelper.construirHtmlCodigo(
-                    "Confirma tu correo electrónico",
-                    "Ingresa este código en tu formulario de registro para verificar que tu correo es válido.",
-                    codigo,
-                    EXPIRACION_SEGUNDOS / 60
-            ), true);
+            helper.setSubject(asunto);
+            helper.setText(html, true);
             mailSender.send(mime);
         } catch (Exception e) {
             codigosActivos.remove(destinatario);

@@ -2,9 +2,9 @@ package com.proyecto.servicios.service.banco;
 
 import com.proyecto.servicios.util.EmailPlantillaHelper;
 import jakarta.mail.internet.MimeMessage;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
@@ -21,16 +21,28 @@ import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
 
 @Service
-@RequiredArgsConstructor
 @Slf4j
 public class NotificacionTransaccionService {
 
     private static final DateTimeFormatter FECHA_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
     private final ObjectProvider<JavaMailSender> mailSenderProvider;
+    private final BrevoMailService brevoMailService;
 
     @Value("${spring.mail.username:}")
     private String mailFrom;
+
+    @Autowired
+    public NotificacionTransaccionService(
+            ObjectProvider<JavaMailSender> mailSenderProvider,
+            BrevoMailService brevoMailService) {
+        this.mailSenderProvider = mailSenderProvider;
+        this.brevoMailService = brevoMailService;
+    }
+
+    NotificacionTransaccionService(ObjectProvider<JavaMailSender> mailSenderProvider) {
+        this(mailSenderProvider, null);
+    }
 
     public record NotificacionTransaccionData(
             String correoDestino,
@@ -59,9 +71,10 @@ public class NotificacionTransaccionService {
         if (data == null || data.correoDestino() == null || data.correoDestino().isBlank()) {
             return;
         }
-        JavaMailSender mailSender = mailSenderProvider != null ? mailSenderProvider.getIfAvailable() : null;
-        if (mailSender == null) {
-            log.info("JavaMailSender no disponible. Se omite notificación de transacción para {}.", data.correoDestino());
+        boolean usarBrevo = brevoMailService != null && brevoMailService.estaHabilitado();
+        JavaMailSender mailSender = usarBrevo || mailSenderProvider == null ? null : mailSenderProvider.getIfAvailable();
+        if (!usarBrevo && mailSender == null) {
+            log.info("Ni Brevo ni JavaMailSender están disponibles. Se omite notificación de transacción para {}.", data.correoDestino());
             return;
         }
 
@@ -84,30 +97,35 @@ public class NotificacionTransaccionService {
         String asunto = data.exitosa()
                 ? construirAsunto("Comprobante de pago exitoso — AppHasani", upc)
                 : construirAsunto("Aviso de pago rechazado — AppHasani", upc);
+        String html = EmailPlantillaHelper.construirHtmlResultadoTransaccion(
+                data.exitosa(),
+                servicio,
+                montoFmt,
+                saldoFmt,
+                upc,
+                cuentaMask,
+                referencia,
+                autorizacion,
+                folio,
+                data.motivo(),
+                fechaFmt
+        );
 
         try {
-            MimeMessage mime = mailSender.createMimeMessage();
-            MimeMessageHelper helper = new MimeMessageHelper(mime, true, StandardCharsets.UTF_8.name());
-            if (mailFrom != null && !mailFrom.isBlank()) {
-                helper.setFrom(mailFrom, "AppHasani");
-                helper.setReplyTo(mailFrom);
+            if (usarBrevo) {
+                brevoMailService.enviarHtml(destinatario, asunto, html);
+            } else {
+                MimeMessage mime = mailSender.createMimeMessage();
+                MimeMessageHelper helper = new MimeMessageHelper(mime, true, StandardCharsets.UTF_8.name());
+                if (mailFrom != null && !mailFrom.isBlank()) {
+                    helper.setFrom(mailFrom, "AppHasani");
+                    helper.setReplyTo(mailFrom);
+                }
+                helper.setTo(destinatario);
+                helper.setSubject(asunto);
+                helper.setText(html, true);
+                mailSender.send(mime);
             }
-            helper.setTo(destinatario);
-            helper.setSubject(asunto);
-            helper.setText(EmailPlantillaHelper.construirHtmlResultadoTransaccion(
-                    data.exitosa(),
-                    servicio,
-                    montoFmt,
-                    saldoFmt,
-                    upc,
-                    cuentaMask,
-                    referencia,
-                    autorizacion,
-                    folio,
-                    data.motivo(),
-                    fechaFmt
-            ), true);
-            mailSender.send(mime);
             log.info("Correo de resultado ({}) enviado a {} (UPC: {}).",
                     data.exitosa() ? "EXITOSA" : "RECHAZADA", destinatario, upc);
         } catch (Exception e) {
