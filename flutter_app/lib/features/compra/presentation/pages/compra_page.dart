@@ -132,6 +132,8 @@ class _CompraPageState extends State<CompraPage> {
         telefonoReferencia: _referenciaCtrl.text.trim(),
         monto: monto,
         pin: _pinCtrl.text,
+        nombreProducto: widget.producto.producto,
+        leyendaProducto: widget.producto.legend,
       );
     }
   }
@@ -166,6 +168,7 @@ class _CompraPageState extends State<CompraPage> {
               context,
               transaccion: state.transaccion,
               productoNombre: widget.producto.producto,
+              productoLeyenda: widget.producto.legend,
             );
           } else if (state is CompraRechazada && state.transaccion != null) {
             if (state.transaccion!.idTransaccion == 0) {
@@ -175,6 +178,7 @@ class _CompraPageState extends State<CompraPage> {
               context,
               transaccion: state.transaccion!,
               productoNombre: widget.producto.producto,
+              productoLeyenda: widget.producto.legend,
             );
           }
         },
@@ -281,6 +285,7 @@ class _CompraPageState extends State<CompraPage> {
                                 context,
                                 transaccion: state.transaccion!,
                                 productoNombre: widget.producto.producto,
+                                productoLeyenda: widget.producto.legend,
                               )
                           : null,
                       onReintentarComunicacion: () =>
@@ -338,6 +343,8 @@ class _CompraPageState extends State<CompraPage> {
                               TextFormField(
                                 controller: _cuentaCtrl,
                                 enabled: !isLoading && !esExitosa,
+                                autovalidateMode:
+                                    AutovalidateMode.onUserInteraction,
                                 keyboardType: TextInputType.number,
                                 inputFormatters: AppInputFormatters.soloDigitos(13),
                                 decoration: InputDecoration(
@@ -362,6 +369,8 @@ class _CompraPageState extends State<CompraPage> {
                             TextFormField(
                               controller: _referenciaCtrl,
                               enabled: !isLoading && !esExitosa,
+                              autovalidateMode:
+                                  AutovalidateMode.onUserInteraction,
                               keyboardType: widget.producto.esRecarga
                                   ? TextInputType.phone
                                   : TextInputType.text,
@@ -393,6 +402,8 @@ class _CompraPageState extends State<CompraPage> {
                               controller: _montoCtrl,
                               readOnly: widget.producto.tienePrecioFijo,
                               enabled: !isLoading && !esExitosa,
+                              autovalidateMode:
+                                  AutovalidateMode.onUserInteraction,
                               keyboardType:
                                   const TextInputType.numberWithOptions(
                                       decimal: true),
@@ -405,6 +416,10 @@ class _CompraPageState extends State<CompraPage> {
                                 if (num == null || num <= 0) {
                                   return 'Ingresa un importe mayor a cero';
                                 }
+                                if (cuentaActiva != null &&
+                                    num > cuentaActiva.saldo) {
+                                  return 'Saldo insuficiente';
+                                }
                                 return null;
                               },
                             ),
@@ -413,6 +428,8 @@ class _CompraPageState extends State<CompraPage> {
                               controller: _pinCtrl,
                               obscureText: _ocultarPin,
                               enabled: !isLoading && !esExitosa,
+                              autovalidateMode:
+                                  AutovalidateMode.onUserInteraction,
                               inputFormatters: AppInputFormatters.password,
                               decoration: InputDecoration(
                                 labelText: 'PIN o contraseña',

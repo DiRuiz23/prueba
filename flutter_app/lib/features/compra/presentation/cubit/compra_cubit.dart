@@ -115,6 +115,8 @@ class CompraCubit extends Cubit<CompraState> {
     required String telefonoReferencia,
     required double monto,
     required String pin,
+    String? nombreProducto,
+    String? leyendaProducto,
   }) async {
     if (state is CompraLoading) return;
 
@@ -213,6 +215,8 @@ class CompraCubit extends Cubit<CompraState> {
             telefonoReferencia: telefonoReferencia,
             idProducto: idProducto,
             idServicio: idServicio,
+            nombreProducto: nombreProducto,
+            leyenda: leyendaProducto,
             estatus: 'RECHAZADA',
             mensaje: e.message,
             fechaTransaccion: DateTime.now(),

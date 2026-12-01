@@ -143,6 +143,8 @@ class _OtpVerificationPageState extends State<OtpVerificationPage> {
                                 TextFormField(
                                   controller: _codigoCtrl,
                                   enabled: !isLoading,
+                                  autovalidateMode:
+                                      AutovalidateMode.onUserInteraction,
                                   keyboardType: TextInputType.number,
                                   textAlign: TextAlign.center,
                                   inputFormatters:

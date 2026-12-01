@@ -195,7 +195,7 @@ class _TransaccionTile extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Producto #${tx.idProducto ?? '-'} · ${tx.telefonoReferencia}',
+                    '${(tx.nombreProducto != null && tx.nombreProducto!.trim().isNotEmpty) ? tx.nombreProducto!.trim() : 'Producto #${tx.idProducto ?? '-'}'} · ${tx.telefonoReferencia}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(

@@ -204,20 +204,29 @@ class _LoginPageState extends State<LoginPage> {
                             controller: _correoCtrl,
                             keyboardType: TextInputType.emailAddress,
                             enabled: !isLoading,
+                            autovalidateMode:
+                                AutovalidateMode.onUserInteraction,
                             inputFormatters: AppInputFormatters.correo,
                             decoration: AppTheme.pillInputDecoration(
                               hintText: 'Correo electrónico',
                               prefixIcon: Icons.mail_outline_rounded,
                             ),
-                            validator: (v) => (v == null || !v.contains('@'))
-                                ? 'Correo no válido'
-                                : null,
+                            validator: (v) {
+                              final t = v?.trim() ?? '';
+                              final re = RegExp(
+                                  r'^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$');
+                              return !re.hasMatch(t)
+                                  ? 'Ingresa un correo electrónico válido'
+                                  : null;
+                            },
                           ),
                           const SizedBox(height: 16),
                           TextFormField(
                             controller: _passwordCtrl,
                             obscureText: _ocultarPassword,
                             enabled: !isLoading,
+                            autovalidateMode:
+                                AutovalidateMode.onUserInteraction,
                             inputFormatters: AppInputFormatters.password,
                             decoration: AppTheme.pillInputDecoration(
                               hintText: 'Contraseña',
@@ -234,9 +243,15 @@ class _LoginPageState extends State<LoginPage> {
                                     () => _ocultarPassword = !_ocultarPassword),
                               ),
                             ),
-                            validator: (v) => (v == null || v.isEmpty)
-                                ? 'Campo obligatorio'
-                                : null,
+                            validator: (v) {
+                              if (v == null || v.isEmpty) {
+                                return 'Campo obligatorio';
+                              }
+                              if (v.length < 4) {
+                                return 'Mínimo 4 caracteres';
+                              }
+                              return null;
+                            },
                           ),
                           const SizedBox(height: 28),
                           Align(

@@ -7,23 +7,27 @@ import '../../domain/entities/transaccion_entity.dart';
 class ComprobanteDialog extends StatelessWidget {
   final TransaccionEntity transaccion;
   final String? productoNombre;
+  final String? productoLeyenda;
 
   const ComprobanteDialog({
     super.key,
     required this.transaccion,
     this.productoNombre,
+    this.productoLeyenda,
   });
 
   static Future<void> mostrar(
     BuildContext context, {
     required TransaccionEntity transaccion,
     String? productoNombre,
+    String? productoLeyenda,
   }) {
     return showDialog<void>(
       context: context,
       builder: (_) => ComprobanteDialog(
         transaccion: transaccion,
         productoNombre: productoNombre,
+        productoLeyenda: productoLeyenda,
       ),
     );
   }
@@ -57,10 +61,15 @@ class ComprobanteDialog extends StatelessWidget {
     final upcDisplay = transaccion.upc.trim().isNotEmpty
         ? transaccion.upc.trim()
         : 'No generado';
+    final nombreMostrar = (productoNombre != null && productoNombre!.trim().isNotEmpty)
+        ? productoNombre!.trim()
+        : (transaccion.nombreProducto?.trim() ?? '');
+    final leyendaRaw = (productoLeyenda != null && productoLeyenda!.trim().isNotEmpty)
+        ? productoLeyenda!.trim()
+        : (transaccion.leyenda?.trim() ?? '');
 
     final filas = <Widget>[
-      if (productoNombre != null && productoNombre!.trim().isNotEmpty)
-        _FilaDetalle('Servicio', productoNombre!.trim()),
+      if (nombreMostrar.isNotEmpty) _FilaDetalle('Servicio', nombreMostrar),
       _FilaDetalle('Estatus', badgeLabel),
       _FilaDetalle('Fecha', fechaFmt),
       if (transaccion.idTransaccion > 0)
@@ -90,8 +99,7 @@ class ComprobanteDialog extends StatelessWidget {
     final ticketTexto = [
       'AppHasani — Ticket de transacción',
       'Estatus: $badgeLabel',
-      if (productoNombre != null && productoNombre!.trim().isNotEmpty)
-        'Servicio: ${productoNombre!.trim()}',
+      if (nombreMostrar.isNotEmpty) 'Servicio: $nombreMostrar',
       if (transaccion.idTransaccion > 0)
         'Transacción: #${transaccion.idTransaccion}',
       'UPC: $upcDisplay',
@@ -99,6 +107,7 @@ class ComprobanteDialog extends StatelessWidget {
       'Referencia: ${transaccion.telefonoReferencia}',
       'Importe: \$$montoFmt MXN',
       'Fecha: $fechaFmt',
+      if (leyendaRaw.isNotEmpty) 'Leyenda: $leyendaRaw',
       if (transaccion.mensaje.trim().isNotEmpty)
         'Detalle: ${transaccion.mensaje.trim()}',
     ].join('\n');
@@ -231,6 +240,38 @@ class ComprobanteDialog extends StatelessWidget {
                           ],
                         ),
                       ),
+                      if (leyendaRaw.isNotEmpty) ...[
+                        const SizedBox(height: 12),
+                        Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFEFF6FF),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: const Color(0xFFBFDBFE)),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'Leyenda del producto',
+                                style: TextStyle(
+                                  color: Color(0xFF1E3A8A),
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                leyendaRaw,
+                                style: const TextStyle(
+                                  color: Color(0xFF1E3A8A),
+                                  fontSize: 12.5,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ),

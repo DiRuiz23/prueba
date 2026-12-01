@@ -54,6 +54,7 @@ class _RegistroPageState extends State<RegistroPage> {
   final _formPaso2 = GlobalKey<FormState>();
   final _formPaso3 = GlobalKey<FormState>();
   final _formPaso4 = GlobalKey<FormState>();
+  final _confirmPassFieldKey = GlobalKey<FormFieldState<String>>();
 
   // Paso 1
   final _nombreCtrl = TextEditingController();
@@ -446,6 +447,26 @@ class _RegistroPageState extends State<RegistroPage> {
             _paso = 2;
           }
         });
+      } on NetworkTimeoutException {
+        if (!mounted) return;
+        setState(() {
+          _validandoPaso = false;
+          _errorPaso =
+              'El servidor está despertando o no responde. Espera unos segundos e intenta de nuevo.';
+        });
+      } on NetworkConnectionException {
+        if (!mounted) return;
+        setState(() {
+          _validandoPaso = false;
+          _errorPaso =
+              'El servidor está despertando o no responde. Espera unos segundos e intenta de nuevo.';
+        });
+      } on ServerException catch (e) {
+        if (!mounted) return;
+        setState(() {
+          _validandoPaso = false;
+          _errorPaso = e.message;
+        });
       } catch (_) {
         if (!mounted) return;
         setState(() {
@@ -475,6 +496,29 @@ class _RegistroPageState extends State<RegistroPage> {
           });
           return;
         }
+      } on NetworkTimeoutException {
+        if (!mounted) return;
+        setState(() {
+          _validandoPaso = false;
+          _errorPaso =
+              'El servidor está despertando o no responde. Espera unos segundos e intenta de nuevo.';
+        });
+        return;
+      } on NetworkConnectionException {
+        if (!mounted) return;
+        setState(() {
+          _validandoPaso = false;
+          _errorPaso =
+              'El servidor está despertando o no responde. Espera unos segundos e intenta de nuevo.';
+        });
+        return;
+      } on ServerException catch (e) {
+        if (!mounted) return;
+        setState(() {
+          _validandoPaso = false;
+          _errorPaso = e.message;
+        });
+        return;
       } catch (_) {
         if (!mounted) return;
         setState(() {
@@ -692,6 +736,7 @@ class _RegistroPageState extends State<RegistroPage> {
           TextFormField(
             controller: _nombreCtrl,
             enabled: !isLoading && !_validandoPaso,
+            autovalidateMode: AutovalidateMode.onUserInteraction,
             inputFormatters: AppInputFormatters.soloLetras(50),
             decoration: AppTheme.pillInputDecoration(
               hintText: 'Nombre',
@@ -705,6 +750,7 @@ class _RegistroPageState extends State<RegistroPage> {
           TextFormField(
             controller: _segundoNombreCtrl,
             enabled: !isLoading && !_validandoPaso,
+            autovalidateMode: AutovalidateMode.onUserInteraction,
             inputFormatters: AppInputFormatters.soloLetras(50),
             decoration: AppTheme.pillInputDecoration(
               hintText: 'Segundo nombre (opcional)',
@@ -722,6 +768,7 @@ class _RegistroPageState extends State<RegistroPage> {
           TextFormField(
             controller: _paternoCtrl,
             enabled: !isLoading && !_validandoPaso,
+            autovalidateMode: AutovalidateMode.onUserInteraction,
             inputFormatters: AppInputFormatters.soloLetras(50),
             decoration: AppTheme.pillInputDecoration(
               hintText: 'Apellido paterno',
@@ -735,6 +782,7 @@ class _RegistroPageState extends State<RegistroPage> {
           TextFormField(
             controller: _maternoCtrl,
             enabled: !isLoading && !_validandoPaso,
+            autovalidateMode: AutovalidateMode.onUserInteraction,
             inputFormatters: AppInputFormatters.soloLetras(50),
             decoration: AppTheme.pillInputDecoration(
               hintText: 'Apellido materno',
@@ -749,6 +797,7 @@ class _RegistroPageState extends State<RegistroPage> {
             controller: _fechaNacCtrl,
             readOnly: true,
             enabled: !isLoading && !_validandoPaso,
+            autovalidateMode: AutovalidateMode.onUserInteraction,
             onTap: _seleccionarFecha,
             decoration: AppTheme.pillInputDecoration(
               hintText: 'Fecha de nacimiento (YYYY-MM-DD)',
@@ -804,6 +853,7 @@ class _RegistroPageState extends State<RegistroPage> {
           TextFormField(
             controller: _curpCtrl,
             enabled: !isLoading && !_validandoPaso,
+            autovalidateMode: AutovalidateMode.onUserInteraction,
             inputFormatters: AppInputFormatters.curp,
             onChanged: (_) {
               if (_errorCurpDuplicada != null) {
@@ -824,6 +874,7 @@ class _RegistroPageState extends State<RegistroPage> {
           TextFormField(
             controller: _rfcCtrl,
             enabled: !isLoading && !_validandoPaso,
+            autovalidateMode: AutovalidateMode.onUserInteraction,
             inputFormatters: AppInputFormatters.rfc,
             onChanged: (_) {
               if (_errorRfcDuplicado != null) {
@@ -864,6 +915,7 @@ class _RegistroPageState extends State<RegistroPage> {
           TextFormField(
             controller: _correoCtrl,
             enabled: !isLoading && !_validandoPaso,
+            autovalidateMode: AutovalidateMode.onUserInteraction,
             keyboardType: TextInputType.emailAddress,
             inputFormatters: AppInputFormatters.correo,
             onChanged: (v) {
@@ -925,16 +977,26 @@ class _RegistroPageState extends State<RegistroPage> {
                         child: TextFormField(
                           controller: _codigoCorreoCtrl,
                           enabled: !_confirmandoCodigo,
+                          autovalidateMode: AutovalidateMode.onUserInteraction,
                           keyboardType: TextInputType.number,
                           maxLength: 6,
                           inputFormatters: [
                             FilteringTextInputFormatter.digitsOnly,
                           ],
+                          onChanged: (_) {
+                            if (_errorCodigoCorreo != null) {
+                              setState(() => _errorCodigoCorreo = null);
+                            }
+                          },
                           decoration: AppTheme.pillInputDecoration(
                             hintText: 'Código de 6 dígitos',
                             counterText: '',
                             errorText: _errorCodigoCorreo,
                           ),
+                          validator: (v) =>
+                              (v == null || v.trim().length != 6)
+                                  ? 'Ingresa los 6 dígitos'
+                                  : null,
                         ),
                       ),
                       const SizedBox(width: 8),
@@ -975,6 +1037,7 @@ class _RegistroPageState extends State<RegistroPage> {
           TextFormField(
             controller: _telMovilCtrl,
             enabled: !isLoading && !_validandoPaso,
+            autovalidateMode: AutovalidateMode.onUserInteraction,
             keyboardType: TextInputType.phone,
             inputFormatters: AppInputFormatters.soloDigitos(10),
             onChanged: (_) {
@@ -995,6 +1058,7 @@ class _RegistroPageState extends State<RegistroPage> {
           TextFormField(
             controller: _telAltCtrl,
             enabled: !isLoading && !_validandoPaso,
+            autovalidateMode: AutovalidateMode.onUserInteraction,
             keyboardType: TextInputType.phone,
             inputFormatters: AppInputFormatters.soloDigitos(10),
             decoration: AppTheme.pillInputDecoration(
@@ -1043,6 +1107,7 @@ class _RegistroPageState extends State<RegistroPage> {
             TextFormField(
               controller: _ocupacionOtraCtrl,
               enabled: !isLoading && !_validandoPaso,
+              autovalidateMode: AutovalidateMode.onUserInteraction,
               inputFormatters: AppInputFormatters.soloLetras(100),
               decoration: AppTheme.pillInputDecoration(
                 hintText: 'Especifica tu ocupación',
@@ -1058,6 +1123,7 @@ class _RegistroPageState extends State<RegistroPage> {
           TextFormField(
             controller: _empresaCtrl,
             enabled: !isLoading && !_validandoPaso && !esEstudiante,
+            autovalidateMode: AutovalidateMode.onUserInteraction,
             inputFormatters: AppInputFormatters.textoLimpio(100),
             decoration: AppTheme.pillInputDecoration(
               hintText:
@@ -1134,6 +1200,7 @@ class _RegistroPageState extends State<RegistroPage> {
           TextFormField(
             controller: _cpCtrl,
             enabled: !isLoading,
+            autovalidateMode: AutovalidateMode.onUserInteraction,
             keyboardType: TextInputType.number,
             inputFormatters: AppInputFormatters.soloDigitos(5),
             onChanged: _alCambiarCodigoPostal,
@@ -1228,6 +1295,7 @@ class _RegistroPageState extends State<RegistroPage> {
             TextFormField(
               controller: _coloniaOtraCtrl,
               enabled: !isLoading,
+              autovalidateMode: AutovalidateMode.onUserInteraction,
               inputFormatters: AppInputFormatters.textoLimpio(100),
               decoration: AppTheme.pillInputDecoration(
                 hintText: 'Nombre de tu colonia',
@@ -1242,6 +1310,7 @@ class _RegistroPageState extends State<RegistroPage> {
           TextFormField(
             controller: _calleCtrl,
             enabled: !isLoading,
+            autovalidateMode: AutovalidateMode.onUserInteraction,
             inputFormatters: AppInputFormatters.textoLimpio(100),
             decoration: AppTheme.pillInputDecoration(
               hintText: 'Calle',
@@ -1258,6 +1327,7 @@ class _RegistroPageState extends State<RegistroPage> {
                 child: TextFormField(
                   controller: _numExtCtrl,
                   enabled: !isLoading,
+                  autovalidateMode: AutovalidateMode.onUserInteraction,
                   inputFormatters: AppInputFormatters.numeroDomicilio,
                   decoration: AppTheme.pillInputDecoration(
                     hintText: 'Núm. ext. (máx. 6)',
@@ -1273,6 +1343,7 @@ class _RegistroPageState extends State<RegistroPage> {
                 child: TextFormField(
                   controller: _numIntCtrl,
                   enabled: !isLoading,
+                  autovalidateMode: AutovalidateMode.onUserInteraction,
                   inputFormatters: AppInputFormatters.numeroDomicilio,
                   decoration: AppTheme.pillInputDecoration(
                     hintText: 'Interior (opc., máx. 6)',
@@ -1328,7 +1399,13 @@ class _RegistroPageState extends State<RegistroPage> {
             controller: _passCtrl,
             obscureText: _ocultarPass,
             enabled: !isLoading,
+            autovalidateMode: AutovalidateMode.onUserInteraction,
             inputFormatters: AppInputFormatters.password,
+            onChanged: (_) {
+              if (_confirmCtrl.text.isNotEmpty) {
+                _confirmPassFieldKey.currentState?.validate();
+              }
+            },
             decoration: AppTheme.pillInputDecoration(
               hintText: 'Contraseña',
               prefixIcon: Icons.lock_outline_rounded,
@@ -1349,9 +1426,11 @@ class _RegistroPageState extends State<RegistroPage> {
           ),
           const SizedBox(height: 12),
           TextFormField(
+            key: _confirmPassFieldKey,
             controller: _confirmCtrl,
             obscureText: _ocultarConfirm,
             enabled: !isLoading,
+            autovalidateMode: AutovalidateMode.onUserInteraction,
             inputFormatters: AppInputFormatters.password,
             decoration: AppTheme.pillInputDecoration(
               hintText: 'Confirmar contraseña',
@@ -1470,6 +1549,7 @@ class _DropdownCampo extends StatelessWidget {
     return FormField<String>(
       key: ValueKey('${label}_${value ?? ''}'),
       initialValue: value,
+      autovalidateMode: AutovalidateMode.onUserInteraction,
       validator: validator,
       builder: (fieldState) => InputDecorator(
         decoration: AppTheme.pillInputDecoration(

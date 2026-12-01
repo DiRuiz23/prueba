@@ -385,6 +385,7 @@ class _DialogoSeguridadTotpState extends State<_DialogoSeguridadTotp> {
   final _codigoCtrl = TextEditingController();
   bool _cargando = true;
   bool _habilitado = false;
+  bool _codigoTocado = false;
   TotpConfigResult? _config;
   String? _error;
   String? _mensajeOk;
@@ -433,6 +434,8 @@ class _DialogoSeguridadTotpState extends State<_DialogoSeguridadTotp> {
       _cargando = true;
       _error = null;
       _mensajeOk = null;
+      _codigoTocado = false;
+      _codigoCtrl.clear();
     });
     try {
       final cfg = await context.read<AuthCubit>().configurarTotp();
@@ -458,7 +461,10 @@ class _DialogoSeguridadTotpState extends State<_DialogoSeguridadTotp> {
 
   Future<void> _activar() async {
     if (_codigoCtrl.text.trim().length != 6) {
-      setState(() => _error = 'Ingresa los 6 dígitos de Google Authenticator.');
+      setState(() {
+        _codigoTocado = true;
+        _error = 'Ingresa los 6 dígitos de Google Authenticator.';
+      });
       return;
     }
     setState(() {
@@ -471,6 +477,7 @@ class _DialogoSeguridadTotpState extends State<_DialogoSeguridadTotp> {
       setState(() {
         _cargando = false;
         _habilitado = true;
+        _codigoTocado = false;
         _config = null;
         _codigoCtrl.clear();
         _mensajeOk = 'Google Authenticator activado correctamente.';
@@ -549,8 +556,16 @@ class _DialogoSeguridadTotpState extends State<_DialogoSeguridadTotp> {
                 keyboardType: TextInputType.number,
                 textAlign: TextAlign.center,
                 inputFormatters: AppInputFormatters.soloDigitos(6),
+                onChanged: (_) => setState(() {
+                  _codigoTocado = true;
+                  _error = null;
+                }),
                 decoration: AppTheme.pillInputDecoration(
                   hintText: 'Código de 6 dígitos',
+                  errorText:
+                      (_codigoTocado && _codigoCtrl.text.trim().length != 6)
+                          ? 'Ingresa los 6 dígitos'
+                          : null,
                 ),
               ),
             ] else

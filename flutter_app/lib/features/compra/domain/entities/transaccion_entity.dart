@@ -11,6 +11,8 @@ class TransaccionEntity extends Equatable {
   final String telefonoReferencia;
   final int? idProducto;
   final int? idServicio;
+  final String? nombreProducto;
+  final String? leyenda;
   final String estatus;
   final String mensaje;
   final DateTime? fechaTransaccion;
@@ -26,6 +28,8 @@ class TransaccionEntity extends Equatable {
     required this.telefonoReferencia,
     this.idProducto,
     this.idServicio,
+    this.nombreProducto,
+    this.leyenda,
     required this.estatus,
     required this.mensaje,
     this.fechaTransaccion,
@@ -46,6 +50,8 @@ class TransaccionEntity extends Equatable {
         telefonoReferencia,
         idProducto,
         idServicio,
+        nombreProducto,
+        leyenda,
         estatus,
         mensaje,
         fechaTransaccion,
