@@ -267,6 +267,8 @@ public class GlobalExceptionHandler {
                     .telefonoReferencia(tx.getTelefonoReferencia())
                     .idProducto(tx.getIdProducto())
                     .idServicio(tx.getIdServicio())
+                    .nombreProducto(ex.getNombreProducto())
+                    .leyenda(ex.getLeyenda())
                     .estatus("RECHAZADA")
                     .mensaje(ex.getMessage())
                     .fechaTransaccion(tx.getFechaTransaccion() != null

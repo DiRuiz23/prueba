@@ -142,6 +142,7 @@ public class PagoServicioServiceImpl implements PagoServicioService {
 
         Usuario usuario = usuarioRepository.findByCorreo(correoAutenticado).orElse(null);
         String nombreServicio = resolverNombreServicio(producto);
+        String leyendaProducto = resolverLeyendaProducto(producto);
 
         // 5. PASO 1 (TX CORTA PREVIA): Debitar saldo atómicamente e insertar transacción PENDIENTE y ledger
         TransaccionServicio tx;
@@ -154,6 +155,7 @@ public class PagoServicioServiceImpl implements PagoServicioService {
                     correoAutenticado,
                     false,
                     nombreServicio,
+                    leyendaProducto,
                     null,
                     cuenta.getNumeroCuenta(),
                     request.getTelefonoReferencia(),
@@ -196,6 +198,7 @@ public class PagoServicioServiceImpl implements PagoServicioService {
                     correoAutenticado,
                     true,
                     nombreServicio,
+                    leyendaProducto,
                     upc,
                     cuenta.getNumeroCuenta(),
                     request.getTelefonoReferencia(),
@@ -218,6 +221,8 @@ public class PagoServicioServiceImpl implements PagoServicioService {
                     .telefonoReferencia(request.getTelefonoReferencia())
                     .idProducto(request.getIdProducto())
                     .idServicio(request.getIdServicio())
+                    .nombreProducto(nombreServicio)
+                    .leyenda(leyendaProducto)
                     .estatus("EXITOSA")
                     .mensaje(mensajeExito)
                     .fechaTransaccion(fechaExito)
@@ -235,6 +240,7 @@ public class PagoServicioServiceImpl implements PagoServicioService {
                     correoAutenticado,
                     false,
                     nombreServicio,
+                    leyendaProducto,
                     upc,
                     cuenta.getNumeroCuenta(),
                     request.getTelefonoReferencia(),
@@ -246,7 +252,13 @@ public class PagoServicioServiceImpl implements PagoServicioService {
                     tx.getFechaTransaccion() != null ? tx.getFechaTransaccion() : OffsetDateTime.now(ZoneId.systemDefault())
             );
 
-            throw new ProveedorException(construirMensajeExcepcionProveedor(motivo, codigo), codigo, tx);
+            throw new ProveedorException(
+                    construirMensajeExcepcionProveedor(motivo, codigo),
+                    codigo,
+                    tx,
+                    nombreServicio,
+                    leyendaProducto
+            );
         }
     }
 
@@ -299,10 +311,19 @@ public class PagoServicioServiceImpl implements PagoServicioService {
         return "Pago de servicio";
     }
 
+    private String resolverLeyendaProducto(ProductoItem producto) {
+        if (producto == null || producto.getLegend() == null) {
+            return null;
+        }
+        String limpia = producto.getLegend().trim();
+        return limpia.isEmpty() ? null : limpia;
+    }
+
     private void notificarResultado(
             String correoDestino,
             boolean exitosa,
             String nombreServicio,
+            String leyendaProducto,
             String upc,
             String numeroCuenta,
             String telefonoReferencia,
@@ -328,7 +349,8 @@ public class PagoServicioServiceImpl implements PagoServicioService {
                 numeroAutorizacion,
                 idTxGestoPago,
                 motivo,
-                fechaTransaccion
+                fechaTransaccion,
+                leyendaProducto
         ));
     }
 

@@ -79,6 +79,36 @@ public final class EmailPlantillaHelper {
             String motivo,
             String fechaFormateada
     ) {
+        return construirHtmlResultadoTransaccion(
+                exitosa,
+                nombreServicio,
+                montoFormateado,
+                saldoRestanteFormateado,
+                upc,
+                cuentaEnmascarada,
+                referencia,
+                numeroAutorizacion,
+                folioProveedor,
+                motivo,
+                fechaFormateada,
+                null
+        );
+    }
+
+    public static String construirHtmlResultadoTransaccion(
+            boolean exitosa,
+            String nombreServicio,
+            String montoFormateado,
+            String saldoRestanteFormateado,
+            String upc,
+            String cuentaEnmascarada,
+            String referencia,
+            String numeroAutorizacion,
+            String folioProveedor,
+            String motivo,
+            String fechaFormateada,
+            String leyendaProducto
+    ) {
         String badgeBg = exitosa ? "#E8F5EF" : "#FDECEC";
         String badgeFg = exitosa ? "#0B7A5A" : "#C0392B";
         String badgeTexto = exitosa ? "Pago realizado" : "Pago rechazado";
@@ -110,6 +140,16 @@ public final class EmailPlantillaHelper {
                       <div style="font-size:12px;line-height:1.45;color:#991B1B;margin-top:8px;">No se aplicó ningún cargo definitivo a tu cuenta; cualquier retención previa fue restituida automáticamente.</div>
                     </div>
                     """.formatted(escaparHtml(motivo));
+        }
+
+        String bloqueLeyenda = "";
+        if (leyendaProducto != null && !leyendaProducto.isBlank()) {
+            bloqueLeyenda = """
+                    <div style="background-color:#EFF6FF;border:1px solid #BFDBFE;border-radius:12px;padding:12px 14px;margin-top:14px;">
+                      <div style="font-size:11px;font-weight:700;letter-spacing:0.6px;text-transform:uppercase;color:#1E3A8A;margin-bottom:4px;">Leyenda del producto</div>
+                      <div style="font-size:12.5px;line-height:1.45;color:#1E3A8A;">%s</div>
+                    </div>
+                    """.formatted(escaparHtml(leyendaProducto.trim()));
         }
 
         return """
@@ -153,6 +193,7 @@ public final class EmailPlantillaHelper {
                               <table role="presentation" width="100%%" cellspacing="0" cellpadding="0" style="background-color:#F8FAFC;border:1px solid #E6E8EC;border-radius:12px;padding:4px 14px;">
                                 %s
                               </table>
+                              %s
                               <p style="margin:18px 0 0 0;padding-top:14px;border-top:1px solid #E6E8EC;font-size:12px;line-height:1.5;color:#64748B;">
                                 Este correo es un comprobante automático de tu operación en AppHasani. Si no reconoces este movimiento, comunícate con soporte de inmediato.
                               </p>
@@ -171,7 +212,8 @@ public final class EmailPlantillaHelper {
                 escaparHtml(badgeTexto),
                 escaparHtml(montoFormateado),
                 bloqueMotivo,
-                filas.toString()
+                filas.toString(),
+                bloqueLeyenda
         );
     }
 

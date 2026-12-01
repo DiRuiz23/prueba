@@ -168,6 +168,8 @@ export interface PagoServicioResponse {
   telefonoReferencia: string;
   idProducto?: number;
   idServicio?: number;
+  nombreProducto?: string;
+  leyenda?: string;
   estatus: 'EXITOSA' | 'EN_PROCESO' | 'FALLIDA' | 'REVERSADA' | string;
   mensaje: string;
   fechaTransaccion: string;

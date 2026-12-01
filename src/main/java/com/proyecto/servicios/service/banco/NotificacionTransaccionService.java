@@ -56,8 +56,26 @@ public class NotificacionTransaccionService {
             String numeroAutorizacion,
             String idTxGestoPago,
             String motivo,
-            OffsetDateTime fechaTransaccion
+            OffsetDateTime fechaTransaccion,
+            String leyendaProducto
     ) {
+        public NotificacionTransaccionData(
+                String correoDestino,
+                boolean exitosa,
+                String nombreServicio,
+                String upc,
+                String numeroCuenta,
+                String telefonoReferencia,
+                BigDecimal monto,
+                BigDecimal saldoRestante,
+                String numeroAutorizacion,
+                String idTxGestoPago,
+                String motivo,
+                OffsetDateTime fechaTransaccion
+        ) {
+            this(correoDestino, exitosa, nombreServicio, upc, numeroCuenta, telefonoReferencia,
+                    monto, saldoRestante, numeroAutorizacion, idTxGestoPago, motivo, fechaTransaccion, null);
+        }
     }
 
     public void notificarResultadoTransaccion(NotificacionTransaccionData data) {
@@ -108,7 +126,8 @@ public class NotificacionTransaccionService {
                 autorizacion,
                 folio,
                 data.motivo(),
-                fechaFmt
+                fechaFmt,
+                data.leyendaProducto()
         );
 
         try {

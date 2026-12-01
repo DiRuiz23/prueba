@@ -133,13 +133,19 @@ export class ComercioService {
     }
   }
 
-  descargarTicketTxt(ticket: PagoServicioResponse, nombreServicio?: string): void {
+  descargarTicketTxt(
+    ticket: PagoServicioResponse,
+    nombreServicio?: string,
+    leyendaProducto?: string
+  ): void {
+    const servicioFinal = (nombreServicio || ticket.nombreProducto || '').trim();
+    const leyendaFinal = (leyendaProducto || ticket.leyenda || '').trim();
     const lineas = [
       '========================================',
       '        APPHASANI - TICKET DE PAGO      ',
       '========================================',
       `Estatus     : ${ticket.estatus}`,
-      ...(nombreServicio ? [`Servicio    : ${nombreServicio}`] : []),
+      ...(servicioFinal ? [`Servicio    : ${servicioFinal}`] : []),
       ...(ticket.idTransaccion > 0 ? [`Transaccion : #${ticket.idTransaccion}`] : []),
       `UPC         : ${ticket.upc || 'No generado'}`,
       ...(ticket.idTxGestoPago ? [`Folio       : ${ticket.idTxGestoPago}`] : []),
@@ -148,6 +154,9 @@ export class ComercioService {
       `Referencia  : ${ticket.telefonoReferencia}`,
       `Importe     : $${Number(ticket.montoDebitado).toFixed(2)} MXN`,
       `Fecha       : ${new Date(ticket.fechaTransaccion).toLocaleString('es-MX')}`,
+      ...(leyendaFinal
+        ? ['----------------------------------------', 'Leyenda del producto:', leyendaFinal]
+        : []),
       ...(ticket.mensaje
         ? ['----------------------------------------', 'Detalle:', ticket.mensaje]
         : []),

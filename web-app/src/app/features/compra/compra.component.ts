@@ -1,6 +1,6 @@
 import { Component, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { AbstractControl, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { TimeoutError, timeout } from 'rxjs';
@@ -60,7 +60,11 @@ type EstadoResultado = 'NONE' | 'EXITOSA' | 'PENDIENTE' | 'RECHAZADA' | 'ERROR_R
               <div class="field">
                 <label for="numeroCuenta">Número de cuenta</label>
                 <input id="numeroCuenta" type="text" inputmode="numeric" maxlength="13" class="input num"
-                       formControlName="numeroCuenta" (input)="sanitizarCuenta()" />
+                       formControlName="numeroCuenta" (input)="sanitizarCuenta()"
+                       [class.invalid]="mostrarError(compraForm.controls.numeroCuenta)" />
+                @if (mostrarError(compraForm.controls.numeroCuenta)) {
+                  <span class="field-error">Ingresa una cuenta válida (10 a 13 dígitos)</span>
+                }
               </div>
             }
 
@@ -70,8 +74,8 @@ type EstadoResultado = 'NONE' | 'EXITOSA' | 'PENDIENTE' | 'RECHAZADA' | 'ERROR_R
                      [attr.inputmode]="producto()!.tipoFront === 1 ? 'numeric' : 'text'"
                      [attr.maxlength]="producto()!.tipoFront === 1 ? 10 : 30"
                      (input)="sanitizarReferencia()"
-                     [class.invalid]="compraForm.controls.telefonoReferencia.touched && compraForm.controls.telefonoReferencia.invalid" />
-              @if (compraForm.controls.telefonoReferencia.touched && compraForm.controls.telefonoReferencia.invalid) {
+                     [class.invalid]="mostrarError(compraForm.controls.telefonoReferencia)" />
+              @if (mostrarError(compraForm.controls.telefonoReferencia)) {
                 <span class="field-error">{{ producto()!.tipoFront === 1 ? 'Ingresa 10 dígitos numéricos' : 'Entre 4 y 30 caracteres alfanuméricos' }}</span>
               }
             </div>
@@ -80,11 +84,21 @@ type EstadoResultado = 'NONE' | 'EXITOSA' | 'PENDIENTE' | 'RECHAZADA' | 'ERROR_R
               <div class="field">
                 <label for="monto">Importe (MXN)</label>
                 <input id="monto" type="text" inputmode="decimal" maxlength="10" class="input num"
-                       formControlName="monto" [readonly]="esPrecioFijo()" (input)="sanitizarMonto()" />
+                       formControlName="monto" [readonly]="esPrecioFijo()" (input)="sanitizarMonto()"
+                       [class.invalid]="mostrarError(compraForm.controls.monto) || montoSuperaSaldo()" />
+                @if (mostrarError(compraForm.controls.monto)) {
+                  <span class="field-error">Ingresa un importe mayor a cero</span>
+                } @else if (montoSuperaSaldo()) {
+                  <span class="field-error">Saldo insuficiente</span>
+                }
               </div>
               <div class="field">
                 <label for="pin">PIN o contraseña</label>
-                <input id="pin" type="password" maxlength="64" class="input" formControlName="pin" autocomplete="off" />
+                <input id="pin" type="password" maxlength="64" class="input" formControlName="pin" autocomplete="off"
+                       [class.invalid]="mostrarError(compraForm.controls.pin)" />
+                @if (mostrarError(compraForm.controls.pin)) {
+                  <span class="field-error">Mínimo 4 caracteres</span>
+                }
               </div>
             </div>
 
@@ -102,12 +116,22 @@ type EstadoResultado = 'NONE' | 'EXITOSA' | 'PENDIENTE' | 'RECHAZADA' | 'ERROR_R
                     <span class="badge badge-success">Pago realizado</span>
                     <div class="total num">{{ tx.montoDebitado | currency: 'MXN' : 'symbol-narrow' : '1.2-2' }}</div>
                     <dl class="dl">
+                      @if (tx.nombreProducto || producto()?.producto) {
+                        <div><dt>Servicio</dt><dd>{{ tx.nombreProducto || producto()?.producto }}</dd></div>
+                      }
                       <div><dt>Transacción</dt><dd class="num">#{{ tx.idTransaccion }}</dd></div>
                       <div><dt>Autorización</dt><dd class="num">{{ tx.numeroAutorizacion || '—' }}</dd></div>
                       <div><dt>Folio</dt><dd class="num">{{ tx.idTxGestoPago || '—' }}</dd></div>
                       <div><dt>Referencia</dt><dd class="num">{{ tx.telefonoReferencia }}</dd></div>
                     </dl>
+                    @if (tx.leyenda || producto()?.legend) {
+                      <div class="legend-box">
+                        <strong>Leyenda del producto</strong>
+                        <span>{{ tx.leyenda || producto()?.legend }}</span>
+                      </div>
+                    }
                     <div class="modal-actions">
+                      <button type="button" class="btn btn-secondary" (click)="descargarTicketRechazo(tx)">Descargar ticket</button>
                       <a routerLink="/historial" class="btn btn-secondary">Historial</a>
                       <button type="button" class="btn btn-primary" (click)="reiniciarParaNuevaCompra()">Nuevo pago</button>
                     </div>
@@ -220,6 +244,12 @@ type EstadoResultado = 'NONE' | 'EXITOSA' | 'PENDIENTE' | 'RECHAZADA' | 'ERROR_R
               <div><dt>Fecha</dt><dd class="num">{{ ticket.fechaTransaccion | date: 'dd/MM/yyyy HH:mm' }}</dd></div>
             </dl>
           </div>
+          @if (ticket.leyenda || producto()?.legend) {
+            <div class="legend-box">
+              <strong>Leyenda del producto</strong>
+              <span>{{ ticket.leyenda || producto()?.legend }}</span>
+            </div>
+          }
 
           <div class="modal-actions">
             <button type="button" class="btn btn-secondary" (click)="descargarTicketRechazo(ticket)">Descargar ticket</button>
@@ -243,6 +273,8 @@ type EstadoResultado = 'NONE' | 'EXITOSA' | 'PENDIENTE' | 'RECHAZADA' | 'ERROR_R
     .badge-reject { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.3rem 0.75rem; border-radius: 999px; background: var(--danger-soft); color: var(--danger); font-weight: 700; font-size: 0.82rem; }
     .ticket-label { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; color: var(--ink-3); margin-bottom: 0.4rem; }
     .ticket-box { background: var(--bg); border: 1px dashed var(--line-strong); border-radius: var(--radius); padding: 0.35rem 0.9rem; }
+    .legend-box { margin-top: 0.75rem; padding: 0.7rem 0.85rem; border-radius: var(--radius); background: #eff6ff; border: 1px solid #bfdbfe; color: #1e3a8a; font-size: 0.82rem; line-height: 1.4; display: grid; gap: 0.2rem; }
+    .legend-box strong { font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.04em; }
     @media (max-width: 860px) { .split { grid-template-columns: 1fr; } }
   `]
 })
@@ -273,6 +305,15 @@ export class CompraComponent implements OnInit {
   });
 
   readonly saldoProyectado = computed(() => (this.comercioService.cuentaActiva()?.saldo ?? 0) - this.montoActual());
+
+  mostrarError(ctrl: AbstractControl): boolean {
+    return (ctrl.dirty || ctrl.touched) && ctrl.invalid;
+  }
+
+  montoSuperaSaldo(): boolean {
+    const activa = this.comercioService.cuentaActiva();
+    return !!activa && this.compraForm.controls.monto.valid && this.montoActual() > activa.saldo;
+  }
 
   constructor() {
     effect(() => {
@@ -423,7 +464,7 @@ export class CompraComponent implements OnInit {
             this.mensajeEstado.set(body?.mensaje || 'No hubo respuesta del servidor.');
           } else {
             const msg = body?.mensaje || 'La transacción fue rechazada.';
-            const ticket: PagoServicioResponse = body?.datos ?? {
+            const rawTicket: PagoServicioResponse = body?.datos ?? {
               idTransaccion: 0,
               upc: 'No generado (validación previa)',
               numeroCuenta: formVal.numeroCuenta.trim(),
@@ -431,9 +472,16 @@ export class CompraComponent implements OnInit {
               telefonoReferencia: formVal.telefonoReferencia.trim(),
               idProducto: prod.idProducto,
               idServicio: prod.idServicio,
+              nombreProducto: prod.producto,
+              leyenda: prod.legend?.trim() || undefined,
               estatus: 'RECHAZADA',
               mensaje: msg,
               fechaTransaccion: new Date().toISOString()
+            };
+            const ticket: PagoServicioResponse = {
+              ...rawTicket,
+              nombreProducto: rawTicket.nombreProducto || prod.producto,
+              leyenda: rawTicket.leyenda || prod.legend?.trim() || undefined
             };
             this.ticketRechazo.set(ticket);
             if (!(ticket.idTransaccion > 0)) {
@@ -494,7 +542,11 @@ export class CompraComponent implements OnInit {
   }
 
   descargarTicketRechazo(ticket: PagoServicioResponse): void {
-    this.comercioService.descargarTicketTxt(ticket, this.producto()?.producto);
+    this.comercioService.descargarTicketTxt(
+      ticket,
+      ticket.nombreProducto || this.producto()?.producto,
+      ticket.leyenda || this.producto()?.legend
+    );
   }
 
   reiniciarParaNuevaCompra(): void {

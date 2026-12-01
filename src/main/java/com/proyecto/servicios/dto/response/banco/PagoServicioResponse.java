@@ -46,6 +46,12 @@ public class PagoServicioResponse {
     @Schema(description = "Identificador del servicio", example = "50")
     private Integer idServicio;
 
+    @Schema(description = "Nombre del producto o servicio adquirido", example = "Telcel 100")
+    private String nombreProducto;
+
+    @Schema(description = "Leyenda informativa del producto", example = "Tiempo aire Telcel")
+    private String leyenda;
+
     @Schema(description = "Estatus de la transacción (EXITOSA, EN_PROCESO, FALLIDA, REVERSADA)", example = "EXITOSA")
     private String estatus;
 

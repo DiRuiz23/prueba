@@ -31,7 +31,7 @@ import { PagoServicioResponse } from '../../core/models/api.models';
           @for (item of operaciones(); track item.idTransaccion + '-' + item.upc + '-' + item.fechaTransaccion) {
             <button type="button" class="item" (click)="detalleSeleccionado.set(item)">
               <span class="grow">
-                <span class="title" style="display:block">Producto #{{ item.idProducto || '—' }} · <span class="num">{{ item.telefonoReferencia }}</span></span>
+                <span class="title" style="display:block">{{ item.nombreProducto || ('Producto #' + (item.idProducto || '—')) }} · <span class="num">{{ item.telefonoReferencia }}</span></span>
                 <span class="sub num" style="display:block">
                   {{ item.fechaTransaccion | date: 'dd MMM yyyy, HH:mm' }}
                   @if (item.upc) { · UPC {{ item.upc }} }
@@ -70,6 +70,9 @@ import { PagoServicioResponse } from '../../core/models/api.models';
             @if (det.idTransaccion > 0) {
               <div><dt>Transacción</dt><dd class="num">#{{ det.idTransaccion }}</dd></div>
             }
+            @if (det.nombreProducto) {
+              <div><dt>Servicio</dt><dd>{{ det.nombreProducto }}</dd></div>
+            }
             <div><dt>Producto</dt><dd class="num">#{{ det.idProducto }} / #{{ det.idServicio }}</dd></div>
             <div><dt>Cuenta</dt><dd class="num">•••• {{ det.numeroCuenta.slice(-4) }}</dd></div>
             <div><dt>Referencia</dt><dd class="num">{{ det.telefonoReferencia }}</dd></div>
@@ -84,6 +87,12 @@ import { PagoServicioResponse } from '../../core/models/api.models';
               <div><dt>Saldo cuenta</dt><dd class="num">{{ det.saldoRestante | currency: 'MXN' : 'symbol-narrow' : '1.2-2' }}</dd></div>
             }
           </dl>
+          @if (det.leyenda) {
+            <div class="legend-box">
+              <strong>Leyenda del producto</strong>
+              <span>{{ det.leyenda }}</span>
+            </div>
+          }
           <div class="modal-actions">
             <button type="button" class="btn btn-secondary" (click)="descargarTicket(det)">Descargar ticket</button>
             <button type="button" class="btn btn-primary" (click)="detalleSeleccionado.set(null)">Cerrar</button>
@@ -94,6 +103,8 @@ import { PagoServicioResponse } from '../../core/models/api.models';
   `,
   styles: [`
     .total { font-size: 1.75rem; font-weight: 700; margin: 0.6rem 0 0.4rem; }
+    .legend-box { margin-top: 0.75rem; padding: 0.7rem 0.85rem; border-radius: var(--radius); background: #eff6ff; border: 1px solid #bfdbfe; color: #1e3a8a; font-size: 0.82rem; line-height: 1.4; display: grid; gap: 0.2rem; }
+    .legend-box strong { font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.04em; }
   `]
 })
 export class HistorialComponent implements OnInit {
@@ -150,6 +161,10 @@ export class HistorialComponent implements OnInit {
   }
 
   descargarTicket(det: PagoServicioResponse): void {
-    this.comercioService.descargarTicketTxt(det, `Producto #${det.idProducto || '—'}`);
+    this.comercioService.descargarTicketTxt(
+      det,
+      det.nombreProducto || `Producto #${det.idProducto || '—'}`,
+      det.leyenda
+    );
   }
 }

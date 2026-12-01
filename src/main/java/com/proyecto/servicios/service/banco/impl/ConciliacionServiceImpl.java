@@ -1,10 +1,13 @@
 package com.proyecto.servicios.service.banco.impl;
 
+import com.proyecto.servicios.client.model.CatProductXml.ProductoItem;
 import com.proyecto.servicios.client.model.GestoPagoSendTxPayload;
 import com.proyecto.servicios.client.model.GestoPagoTxResponseXml;
 import com.proyecto.servicios.entity.banco.TransaccionServicio;
+import com.proyecto.servicios.entity.gestopago.CatProductDocument;
 import com.proyecto.servicios.enums.EstatusTransaccionServicio;
 import com.proyecto.servicios.repository.banco.TransaccionServicioRepository;
+import com.proyecto.servicios.repository.gestopago.CatProductRepository;
 import com.proyecto.servicios.service.banco.ConciliacionService;
 import com.proyecto.servicios.service.banco.CuentaDebitoService;
 import com.proyecto.servicios.service.banco.NotificacionTransaccionService;
@@ -36,6 +39,9 @@ public class ConciliacionServiceImpl implements ConciliacionService {
 
     @Autowired(required = false)
     private NotificacionTransaccionService notificacionTransaccionService;
+
+    @Autowired(required = false)
+    private CatProductRepository catProductRepository;
 
     @Override
     @Scheduled(fixedDelayString = "${gestopago.conciliacion.intervalo-ms:30000}", initialDelay = 15000)
@@ -151,10 +157,15 @@ public class ConciliacionServiceImpl implements ConciliacionService {
             }
             String numeroCuenta = tx.getCuenta() != null ? tx.getCuenta().getNumeroCuenta() : null;
             BigDecimal monto = tx.getMontoDebitado() != null ? tx.getMontoDebitado() : tx.getMonto();
+            ProductoItem prod = buscarProductoCatalogo(tx.getIdProducto(), tx.getIdServicio());
+            String nombreServicio = resolverNombreServicio(prod);
+            String leyendaProducto = (prod != null && prod.getLegend() != null && !prod.getLegend().isBlank())
+                    ? prod.getLegend().trim()
+                    : null;
             notificacionTransaccionService.notificarResultadoTransaccion(new NotificacionTransaccionData(
                     correo,
                     exitosa,
-                    "Pago de servicio",
+                    nombreServicio,
                     tx.getUpc(),
                     numeroCuenta,
                     tx.getTelefonoReferencia(),
@@ -163,11 +174,43 @@ public class ConciliacionServiceImpl implements ConciliacionService {
                     numeroAutorizacion,
                     idTxGestoPago,
                     motivo,
-                    tx.getFechaTransaccion()
+                    tx.getFechaTransaccion(),
+                    leyendaProducto
             ));
         } catch (Exception e) {
             log.warn("No se pudo preparar notificación de conciliación para txId={}: {}", tx.getId(), e.getMessage());
         }
+    }
+
+    private ProductoItem buscarProductoCatalogo(Integer idProducto, Integer idServicio) {
+        if (catProductRepository == null || idProducto == null || idServicio == null) {
+            return null;
+        }
+        try {
+            CatProductDocument doc = catProductRepository.findTopByOrderByFechaActualizacionDesc().orElse(null);
+            if (doc == null || doc.getProducts() == null) {
+                return null;
+            }
+            return doc.getProducts().stream()
+                    .filter(p -> idProducto.equals(p.getIdProducto()) && idServicio.equals(p.getIdServicio()))
+                    .findFirst()
+                    .orElse(null);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private String resolverNombreServicio(ProductoItem prod) {
+        if (prod == null) {
+            return "Pago de servicio";
+        }
+        if (prod.getProducto() != null && !prod.getProducto().isBlank()) {
+            return prod.getProducto().trim();
+        }
+        if (prod.getServicio() != null && !prod.getServicio().isBlank()) {
+            return prod.getServicio().trim();
+        }
+        return "Pago de servicio";
     }
 
     private void reprogramarSiguienteIntento(TransaccionServicio tx, OffsetDateTime ahora) {

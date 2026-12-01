@@ -137,7 +137,11 @@ import { GenericResponse, TotpConfigResponse } from './core/models/api.models';
                 <label for="totpCodigoOn">Código de 6 dígitos de tu app</label>
                 <input id="totpCodigoOn" type="text" inputmode="numeric" maxlength="6" class="input num"
                        style="text-align:center; letter-spacing:0.3rem; font-weight:700;"
-                       [value]="totpCodigo()" (input)="alCambiarTotpCodigo($event)" placeholder="000000" />
+                       [value]="totpCodigo()" (input)="alCambiarTotpCodigo($event)"
+                       [class.invalid]="totpCodigo().length > 0 && totpCodigo().length < 6" placeholder="000000" />
+                @if (totpCodigo().length > 0 && totpCodigo().length < 6) {
+                  <span class="field-error">Ingresa los 6 dígitos</span>
+                }
               </div>
               <div class="modal-actions">
                 <button type="button" class="btn btn-secondary" [disabled]="totpCargando()" (click)="cerrarModalSeguridad()">Cancelar</button>

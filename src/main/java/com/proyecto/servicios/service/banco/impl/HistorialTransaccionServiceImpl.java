@@ -1,22 +1,28 @@
 package com.proyecto.servicios.service.banco.impl;
 
+import com.proyecto.servicios.client.model.CatProductXml.ProductoItem;
 import com.proyecto.servicios.dto.response.banco.PagoServicioResponse;
 import com.proyecto.servicios.entity.banco.TransaccionServicio;
 import com.proyecto.servicios.entity.banco.Usuario;
+import com.proyecto.servicios.entity.gestopago.CatProductDocument;
 import com.proyecto.servicios.enums.EstatusTransaccionServicio;
 import com.proyecto.servicios.exception.NoAutenticadoException;
 import com.proyecto.servicios.repository.banco.TransaccionServicioRepository;
 import com.proyecto.servicios.repository.banco.UsuarioRepository;
+import com.proyecto.servicios.repository.gestopago.CatProductRepository;
 import com.proyecto.servicios.service.banco.HistorialTransaccionService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
@@ -32,6 +38,9 @@ public class HistorialTransaccionServiceImpl implements HistorialTransaccionServ
 
     private final TransaccionServicioRepository transaccionRepository;
     private final UsuarioRepository usuarioRepository;
+
+    @Autowired(required = false)
+    private CatProductRepository catProductRepository;
 
     @Override
     @Transactional(readOnly = true)
@@ -58,10 +67,35 @@ public class HistorialTransaccionServiceImpl implements HistorialTransaccionServ
             );
         }
 
-        return paginaTx.map(this::mapearAResponse);
+        Map<String, ProductoItem> catalogoPorClave = cargarMapaCatalogo();
+        return paginaTx.map(tx -> mapearAResponse(tx, catalogoPorClave));
     }
 
-    private PagoServicioResponse mapearAResponse(TransaccionServicio tx) {
+    private Map<String, ProductoItem> cargarMapaCatalogo() {
+        Map<String, ProductoItem> mapa = new HashMap<>();
+        if (catProductRepository == null) {
+            return mapa;
+        }
+        try {
+            CatProductDocument doc = catProductRepository.findTopByOrderByFechaActualizacionDesc().orElse(null);
+            if (doc != null && doc.getProducts() != null) {
+                for (ProductoItem p : doc.getProducts()) {
+                    if (p.getIdProducto() != null && p.getIdServicio() != null) {
+                        mapa.putIfAbsent(claveCatalogo(p.getIdProducto(), p.getIdServicio()), p);
+                    }
+                }
+            }
+        } catch (Exception e) {
+            log.warn("No se pudo consultar catálogo para enriquecer historial: {}", e.getMessage());
+        }
+        return mapa;
+    }
+
+    private String claveCatalogo(Integer idProducto, Integer idServicio) {
+        return idProducto + ":" + idServicio;
+    }
+
+    private PagoServicioResponse mapearAResponse(TransaccionServicio tx, Map<String, ProductoItem> catalogo) {
         EstatusTransaccionServicio est = tx.getEstatus();
         String estatusDto;
         if (est == EstatusTransaccionServicio.FALLIDA) {
@@ -86,6 +120,14 @@ public class HistorialTransaccionServiceImpl implements HistorialTransaccionServ
         String idTxGestoPago = normalizarCodigoExterno(tx.getIdTxGestopago());
         String numeroAutorizacion = esRechazo ? null : normalizarCodigoExterno(tx.getNumeroAutorizacion());
 
+        ProductoItem prod = (tx.getIdProducto() != null && tx.getIdServicio() != null)
+                ? catalogo.get(claveCatalogo(tx.getIdProducto(), tx.getIdServicio()))
+                : null;
+        String nombreProducto = resolverNombreProducto(prod);
+        String leyenda = (prod != null && prod.getLegend() != null && !prod.getLegend().isBlank())
+                ? prod.getLegend().trim()
+                : null;
+
         return PagoServicioResponse.builder()
                 .idTransaccion(tx.getId())
                 .upc(tx.getUpc())
@@ -97,10 +139,25 @@ public class HistorialTransaccionServiceImpl implements HistorialTransaccionServ
                 .telefonoReferencia(tx.getTelefonoReferencia())
                 .idProducto(tx.getIdProducto())
                 .idServicio(tx.getIdServicio())
+                .nombreProducto(nombreProducto)
+                .leyenda(leyenda)
                 .estatus(estatusDto)
                 .mensaje(mensaje)
                 .fechaTransaccion(tx.getFechaTransaccion())
                 .build();
+    }
+
+    private String resolverNombreProducto(ProductoItem prod) {
+        if (prod == null) {
+            return null;
+        }
+        if (prod.getProducto() != null && !prod.getProducto().isBlank()) {
+            return prod.getProducto().trim();
+        }
+        if (prod.getServicio() != null && !prod.getServicio().isBlank()) {
+            return prod.getServicio().trim();
+        }
+        return null;
     }
 
     private String normalizarCodigoExterno(String valor) {

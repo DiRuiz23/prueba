@@ -322,13 +322,16 @@ function coincidirPasswordValidator(group: AbstractControl): ValidationErrors | 
                     }
                     <div class="verify-row">
                       <input type="text" inputmode="numeric" maxlength="6" class="pill-input num"
-                             placeholder="Código de 6 dígitos" [value]="codigoCorreo()" (input)="alEditarCodigo($event)" />
+                             placeholder="Código de 6 dígitos" [value]="codigoCorreo()" (input)="alEditarCodigo($event)"
+                             [class.invalid]="!!errorCodigoCorreo() || (codigoCorreo().length > 0 && codigoCorreo().length < 6)" />
                       <button type="button" class="btn btn-primary" [disabled]="confirmandoCodigo()" (click)="confirmarCodigo()">
                         @if (confirmandoCodigo()) { <span class="spinner"></span> } @else { Validar }
                       </button>
                     </div>
                     @if (errorCodigoCorreo()) {
                       <span class="field-error" style="display:block; margin-top: 0.35rem;">{{ errorCodigoCorreo() }}</span>
+                    } @else if (codigoCorreo().length > 0 && codigoCorreo().length < 6) {
+                      <span class="field-error" style="display:block; margin-top: 0.35rem;">Ingresa los 6 dígitos</span>
                     }
                     <div style="text-align: right; margin-top: 0.4rem;">
                       <button type="button" class="link-btn small" [disabled]="confirmandoCodigo()" (click)="reenviarCodigoCorreo()">
@@ -562,12 +565,12 @@ function coincidirPasswordValidator(group: AbstractControl): ValidationErrors | 
                     <input id="confirmarPassword" maxlength="64" [type]="mostrarConfirmacion() ? 'text' : 'password'" class="input"
                            formControlName="confirmarPassword" autocomplete="new-password"
                            (input)="sanitizarCampo(seguridadForm, 'confirmarPassword', 'SIN_ESPACIOS', 64)"
-                           [class.invalid]="seguridadForm.controls.confirmarPassword.touched && seguridadForm.hasError('noCoinciden')" />
+                           [class.invalid]="(seguridadForm.controls.confirmarPassword.dirty || seguridadForm.controls.confirmarPassword.touched) && seguridadForm.hasError('noCoinciden')" />
                     <button type="button" class="toggle" (click)="mostrarConfirmacion.set(!mostrarConfirmacion())">
                       {{ mostrarConfirmacion() ? 'Ocultar' : 'Mostrar' }}
                     </button>
                   </div>
-                  @if (seguridadForm.controls.confirmarPassword.touched && seguridadForm.hasError('noCoinciden')) {
+                  @if ((seguridadForm.controls.confirmarPassword.dirty || seguridadForm.controls.confirmarPassword.touched) && seguridadForm.hasError('noCoinciden')) {
                     <span class="field-error">Las contraseñas no coinciden</span>
                   }
                 </div>
@@ -956,7 +959,7 @@ export class RegistroComponent {
 
   tocadoInvalido(form: { get(k: string): AbstractControl | null }, campo: string): boolean {
     const ctrl = form.get(campo);
-    return !!ctrl && ctrl.touched && ctrl.invalid;
+    return !!ctrl && (ctrl.dirty || ctrl.touched) && ctrl.invalid;
   }
 
   alEditarCurp(): void {

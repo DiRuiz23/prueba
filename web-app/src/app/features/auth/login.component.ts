@@ -1,6 +1,6 @@
 import { Component, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { AbstractControl, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { AuthService } from '../../core/services/auth.service';
@@ -39,22 +39,25 @@ import { AuthService } from '../../core/services/auth.service';
                 <svg class="lead-ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>
                 <input id="correo" type="email" maxlength="100" class="pill-input has-icon" placeholder="Correo electrónico" formControlName="correo" autocomplete="email"
                        (input)="sanitizarCorreo()"
-                       [class.invalid]="loginForm.controls.correo.touched && loginForm.controls.correo.invalid" />
+                       [class.invalid]="mostrarError(loginForm.controls.correo)" />
               </div>
-              @if (loginForm.controls.correo.touched && loginForm.controls.correo.invalid) {
-                <span class="field-error">Correo no válido</span>
+              @if (mostrarError(loginForm.controls.correo)) {
+                <span class="field-error">Ingresa un correo electrónico válido</span>
               }
             </div>
             <div class="field">
               <div class="pw pill-input-wrap">
                 <svg class="lead-ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-                <input id="password" maxlength="64" [type]="mostrarPassword() ? 'text' : 'password'" class="pill-input has-icon" placeholder="Contraseña" formControlName="password" autocomplete="current-password" />
+                <input id="password" maxlength="64" [type]="mostrarPassword() ? 'text' : 'password'" class="pill-input has-icon" placeholder="Contraseña" formControlName="password" autocomplete="current-password"
+                       [class.invalid]="mostrarError(loginForm.controls.password)" />
                 <button type="button" class="toggle" (click)="mostrarPassword.set(!mostrarPassword())">
                   {{ mostrarPassword() ? 'Ocultar' : 'Mostrar' }}
                 </button>
               </div>
-              @if (loginForm.controls.password.touched && loginForm.controls.password.invalid) {
-                <span class="field-error">Campo obligatorio</span>
+              @if (mostrarError(loginForm.controls.password)) {
+                <span class="field-error">
+                  {{ loginForm.controls.password.hasError('required') ? 'Campo obligatorio' : 'Mínimo 4 caracteres' }}
+                </span>
               }
             </div>
             <div class="cta-end">
@@ -110,7 +113,11 @@ import { AuthService } from '../../core/services/auth.service';
               <label for="codigo">Código de Google Authenticator (6 dígitos)</label>
               <input id="codigo" type="text" inputmode="numeric" maxlength="6" class="pill-input otp num" formControlName="codigo"
                      (input)="sanitizarOtp()"
+                     [class.invalid]="mostrarError(otpForm.controls.codigo)"
                      autocomplete="one-time-code" placeholder="000000" />
+              @if (mostrarError(otpForm.controls.codigo)) {
+                <span class="field-error">Ingresa los 6 dígitos</span>
+              }
               <p class="muted small" style="margin-top: 0.45rem;">Los códigos se renuevan cada 30 s en tu app.</p>
             </div>
             <div class="row-between secondary">
@@ -183,13 +190,17 @@ export class LoginComponent {
   readonly secretoCopiado = signal(false);
 
   readonly loginForm = this.fb.nonNullable.group({
-    correo: ['', [Validators.required, Validators.email]],
+    correo: ['', [Validators.required, Validators.pattern(/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/)]],
     password: ['', [Validators.required, Validators.minLength(4)]]
   });
 
   readonly otpForm = this.fb.nonNullable.group({
     codigo: ['', [Validators.required, Validators.pattern(/^\d{6}$/)]]
   });
+
+  mostrarError(ctrl: AbstractControl): boolean {
+    return (ctrl.dirty || ctrl.touched) && ctrl.invalid;
+  }
 
   sanitizarCorreo(): void {
     const ctrl = this.loginForm.controls.correo;

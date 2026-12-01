@@ -144,4 +144,34 @@ class NotificacionTransaccionServiceTest {
         verify(brevoMailService).enviarHtml(eq("cliente@correo.com"), contains("1234567890"), contains("Telcel 100"));
         verifyNoInteractions(mailSenderProvider);
     }
+
+    @Test
+    @DisplayName("Incluye la leyenda informativa del producto en el ticket HTML del correo cuando existe")
+    void enviarCorreoSync_conLeyendaProducto_incluyeBloqueLeyendaEnHtml() {
+        when(brevoMailService.estaHabilitado()).thenReturn(true);
+        NotificacionTransaccionService service = new NotificacionTransaccionService(mailSenderProvider, brevoMailService);
+
+        service.enviarCorreoSync(new NotificacionTransaccionData(
+                "cliente@correo.com",
+                true,
+                "CFE",
+                "1122334455",
+                "0120000008278",
+                "1234567890",
+                new BigDecimal("350.00"),
+                new BigDecimal("650.00"),
+                "AUTH-123",
+                "GP-456",
+                "Operación realizada con éxito",
+                OffsetDateTime.now(),
+                "Captura los 12 dígitos del servicio CFE sin espacios."
+        ));
+
+        verify(brevoMailService).enviarHtml(
+                eq("cliente@correo.com"),
+                contains("1122334455"),
+                argThat(html -> html.contains("Leyenda del producto")
+                        && html.contains("Captura los 12 dígitos del servicio CFE sin espacios."))
+        );
+    }
 }
